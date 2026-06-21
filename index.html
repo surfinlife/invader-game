@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>インベーダーゲーム</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -11,32 +12,81 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       font-family: 'Courier New', monospace;
       color: #0f0;
+      touch-action: none;
     }
     h1 { font-size: 24px; letter-spacing: 4px; margin-bottom: 8px; color: #0f0; }
     #info {
       display: flex;
-      gap: 40px;
+      gap: 24px;
       margin-bottom: 8px;
       font-size: 16px;
     }
     canvas {
       border: 2px solid #0f0;
       display: block;
+      max-width: 100%;
     }
     #message {
-      margin-top: 12px;
-      font-size: 18px;
+      margin-top: 8px;
+      font-size: 16px;
       letter-spacing: 2px;
-      min-height: 24px;
+      min-height: 22px;
       color: #ff0;
     }
     #start-hint {
-      margin-top: 6px;
+      margin-top: 4px;
       font-size: 13px;
       color: #888;
+    }
+    #touch-controls {
+      display: none;
+      gap: 16px;
+      margin-top: 16px;
+      align-items: center;
+    }
+    .touch-btn {
+      background: #0f0;
+      color: #000;
+      border: none;
+      border-radius: 50%;
+      width: 70px;
+      height: 70px;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .touch-btn.fire {
+      background: #f44;
+      color: #fff;
+      width: 80px;
+      height: 80px;
+      font-size: 16px;
+    }
+    #start-touch {
+      display: none;
+      margin-top: 8px;
+      background: #ff0;
+      color: #000;
+      border: none;
+      padding: 12px 32px;
+      font-size: 18px;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 18px; }
+      #info { font-size: 13px; gap: 12px; }
+      #message { font-size: 13px; }
+      #start-hint { display: none; }
+      #touch-controls { display: flex; }
+      #start-touch { display: block; }
     }
   </style>
 </head>
@@ -50,6 +100,12 @@
   <canvas id="canvas" width="600" height="500"></canvas>
   <div id="message">← → で移動　スペースで発射</div>
   <div id="start-hint">Enterキーでスタート</div>
+  <button id="start-touch">タップしてスタート</button>
+  <div id="touch-controls">
+    <button class="touch-btn" id="btn-left">◀</button>
+    <button class="touch-btn fire" id="btn-fire">発射</button>
+    <button class="touch-btn" id="btn-right">▶</button>
+  </div>
 
   <script>
     const canvas = document.getElementById('canvas');
@@ -456,6 +512,22 @@
       if (e.key === ' ') e.preventDefault();
     });
     document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+    // タッチ操作
+    function addTouch(id, key) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; }, { passive: false });
+      btn.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; }, { passive: false });
+    }
+    addTouch('btn-left', 'ArrowLeft');
+    addTouch('btn-right', 'ArrowRight');
+    addTouch('btn-fire', ' ');
+
+    document.getElementById('start-touch').addEventListener('touchstart', e => {
+      e.preventDefault();
+      audioCtx.resume();
+      if (state === 'title' || state === 'gameover') { initGame(); state = 'playing'; }
+    }, { passive: false });
 
     // ゲームループ
     function loop() {
